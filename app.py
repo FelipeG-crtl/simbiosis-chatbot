@@ -1,8 +1,7 @@
 import streamlit as st
 
-from langchain_ollama import ChatOllama
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.vectorstores import Chroma
+from agents.retriever_agent import retriever_agent
+from agents.generator_agent import generator_agent
 
 from opik.integrations.langchain import OpikTracer
 
@@ -19,30 +18,17 @@ st.title("Chatbot RAG - Simbiosis")
 tracer = OpikTracer()
 
 # ====================================
-# MODELO LLM
+# SELECCIÓN DE MODELO
 # ====================================
 
-llm = ChatOllama(
-    model="llama3.2:3b",
-    callbacks=[tracer]
+modelo_seleccionado = st.selectbox(
+    "Selecciona el modelo",
+    [
+        "llama3.2:3b",
+        "mistral"
+    ]
 )
 
-# ====================================
-# EMBEDDINGS
-# ====================================
-
-embedding_model = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
-
-# ====================================
-# VECTORSTORE
-# ====================================
-
-vectorstore = Chroma(
-    persist_directory="data/vectorstore",
-    embedding_function=embedding_model
-)
 
 # ====================================
 # INPUT USUARIO
@@ -51,39 +37,47 @@ vectorstore = Chroma(
 pregunta = st.text_input("Escribe tu pregunta")
 
 # ====================================
-# PIPELINE RAG
+# PIPELINE MULTI-AGENTE
 # ====================================
 
 if pregunta:
 
-    # Recuperar contexto
-    resultados = vectorstore.similarity_search(
+    # =========================
+    # AGENTE RECUPERADOR
+    # =========================
+
+    contexto = retriever_agent(
         pregunta,
         k=2
     )
 
-    contexto = "\n".join(
-        [doc.page_content for doc in resultados]
+    # =========================
+    # AGENTE GENERADOR
+    # =========================
+
+    respuesta = generator_agent(
+        pregunta=pregunta,
+        contexto=contexto,
+        modelo=modelo_seleccionado,
+        tracer=tracer
     )
 
-    # Prompt RAG
-    prompt = f"""
-    Responde la pregunta usando únicamente el contexto proporcionado.
+    # =========================
+    # MOSTRAR RESPUESTA
+    # =========================
 
-    Contexto:
-    {contexto}
-
-    Pregunta:
-    {pregunta}
-    """
-
-    # Respuesta LLM
-    respuesta = llm.invoke(prompt)
-
-    # Mostrar respuesta
     st.subheader("Respuesta")
-    st.write(respuesta.content)
+    st.write(respuesta)
 
-    # Mostrar contexto recuperado
+    # =========================
+    # MOSTRAR MODELO
+    # =========================
+
+    st.caption(f"Modelo utilizado: {modelo_seleccionado}")
+
+    # =========================
+    # CONTEXTO RECUPERADO
+    # =========================
+
     with st.expander("Contexto recuperado"):
         st.write(contexto)
