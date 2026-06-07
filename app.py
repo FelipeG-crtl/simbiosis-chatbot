@@ -12,6 +12,13 @@ from opik.integrations.langchain import OpikTracer
 st.title("Chatbot RAG - Simbiosis")
 
 # ====================================
+# HISTORIAL DE CHAT
+# ====================================
+
+if "historial" not in st.session_state:
+    st.session_state.historial = []
+
+# ====================================
 # OPIK
 # ====================================
 
@@ -63,6 +70,16 @@ if pregunta:
     )
 
     # =========================
+    # GUARDAR EN HISTORIAL
+    # =========================
+
+    st.session_state.historial.append({
+        "pregunta": pregunta,
+        "respuesta": respuesta,
+        "modelo": modelo_seleccionado
+    })
+
+    # =========================
     # MOSTRAR RESPUESTA
     # =========================
 
@@ -81,3 +98,29 @@ if pregunta:
 
     with st.expander("Contexto recuperado"):
         st.write(contexto)
+        
+    # ====================================
+    # HISTORIAL DE CONVERSACIÓN
+    # ====================================
+
+    if st.session_state.historial:
+
+        st.divider()
+
+        st.subheader("Historial de conversación")
+
+        for i, chat in enumerate(reversed(st.session_state.historial), 1):
+
+            with st.expander(f"Conversación {i}"):
+
+                st.markdown(
+                    f"**Pregunta:** {chat['pregunta']}"
+                )
+
+                st.markdown(
+                    f"**Respuesta:** {chat['respuesta']}"
+                )
+
+                st.caption(
+                    f"Modelo: {chat['modelo']}"
+                )

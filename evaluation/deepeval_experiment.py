@@ -1,12 +1,14 @@
 # Automáticamente:
-# recorrerá test cases
-# probará ambos modelos
-# calculará métricas
-# imprimirá scores
+# recorrer test cases
+# probar ambos modelos
+# calcular métricas
+# imprimir scores
 
 from deepeval.metrics import (
+    HallucinationMetric,
     AnswerRelevancyMetric,
     FaithfulnessMetric,
+    
     # ContextualRecallMetric
 )
 
@@ -50,7 +52,7 @@ for modelo in modelos:
     # =========================
 
     judge_model = OllamaModel(
-        model=modelo
+        model="llama3.2:3b"
     )
 
     # =========================
@@ -64,6 +66,11 @@ for modelo in modelos:
     faithfulness_metric = FaithfulnessMetric(
         model=judge_model
     )
+    
+    hallucination_metric = HallucinationMetric(
+    model=judge_model
+    )   
+
 
     # recall_metric = ContextualRecallMetric(
     #     model=judge_model
@@ -107,7 +114,8 @@ for modelo in modelos:
         test_case = LLMTestCase(
             input=pregunta,
             actual_output=respuesta,
-            retrieval_context=[contexto]
+            retrieval_context=[contexto],
+            context=[contexto]
         )
 
         # =========================
@@ -120,6 +128,10 @@ for modelo in modelos:
 
         faithfulness_score = faithfulness_metric.measure(
             test_case
+        )
+        
+        hallucination_score = hallucination_metric.measure(
+        test_case
         )
 
         # recall_score = recall_metric.measure(
@@ -138,6 +150,9 @@ for modelo in modelos:
 
         print("\nFAITHFULNESS:")
         print(faithfulness_score)
+        
+        print("\nHALLUCINATION:")
+        print(hallucination_score)  
 
         # print("\nCONTEXTUAL RECALL:")
         # print(recall_score)
